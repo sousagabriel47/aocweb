@@ -1,27 +1,47 @@
 function day1(input) {
-    const numbers = input.split("\n");
-    var a = [], b = [];
-    var simi = 0;
-    for (i=0; i<numbers.length; i++){
+    const cmds = input.split("\n");
+    var dial = 50;
+    var dir = '';
+    var len = 0;
+    var pass = 0;
+    var last = -1;
+    for (i=0; i<cmds.length; i++){
+        dir = cmds[i][0]
+        len = Number(cmds[i].replace(dir, '')) % 100
+        over = parseInt(len / 100, 10)
+        last = dial
+        if (dir == 'L'){
+            dial = dial - len
+            if (dial < 0){
+                dial = 100 + dial
+                over += 1
+            }
 
+        }else{
+            if(dir == 'R'){
+                dial += len
+                if (dial > 99){
+                    over += 1;
+                }
+                dial = dial % 100;
+            }
+        }
+        if (dial == 0){
+            pass++;
+            if (over){
+                over -= 1;
+            }
+        }
 
-        a[i] = numbers[i].split("   ")[0]
-        b[i] = numbers[i].split("   ")[1];
-    }
-    
-        
-    console.log(simi)
+        if (last == 0){
+            if (over){
+                over -= 1;
+            }
+        }
 
-    a.sort()
-    b.sort()
-    var dist=0;
-    for (i=0; i<a.length;i++){
-        dist += Math.abs(a[i] - b[i])
+        pass += over;
+        console.log(dir, len, dial, pass, over)
     }
-    console.log(a)
-    for (i=0; i<a.length;i++){
-        simi += b.filter(el => el == a[i]).length*a[i]
-    }
-    console.log(simi)
-    return "Parte 1: "+ dist +"\nParte 2: "+ simi;
+    console.log('Parte1:', pass)
+    return "Parte 1: " & pass;
 }

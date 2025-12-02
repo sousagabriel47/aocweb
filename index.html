@@ -1,114 +1,166 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>Meu Advent of Code</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #111; color: #eee; }
-    h1 { text-align: center; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-      margin: 20px;
+    body { font-family: Arial, sans-serif; background: #111; color: #eee; margin: 0; }
+    header { padding: 16px; background: #222; text-align: center; font-size: 20px; }
+
+    .table-container {
+      max-height: 220px; /* altura suficiente para ~5 linhas */
+      overflow-y: auto;
+      margin: 20px auto;
+      max-width: 600px;
+      border: 1px solid #333;
+      border-radius: 6px;
     }
-    .day {
-      background: #222;
-      padding: 20px;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #333;
+      padding: 10px;
       text-align: center;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.3s;
     }
-    .day:hover { background: #333; }
-    .stars { color: gold; margin-top: 5px; }
-    textarea { width: 100%; height: 150px; margin-top: 10px; }
-    button { margin: 10px 5px; padding: 6px 12px; }
+    tr:hover { background: #161616; cursor: pointer; }
+    .star { color: gold; font-size: 18px; }
+    .star.missing { color: #555; }
+    .solver { background: #222; border-radius: 8px; padding: 16px; margin: 20px auto; max-width: 600px; display:none; }
+    .star-dates { font-size: 12px; color: #aaa; margin-bottom: 10px; }
+    textarea { width: 100%; height: 150px; margin-top: 10px; background:#0f0f0f; color:#ddd; border:1px solid #333; border-radius:6px; padding:10px; }
+    button { margin: 10px 5px 0 0; padding: 8px 14px; background: #2a2a2a; color:#ddd; border:1px solid #333; border-radius:6px; }
+    button:hover { background:#333; }
+    pre { background:#0f0f0f; border:1px solid #333; border-radius:6px; padding:10px; white-space:pre-wrap; }
   </style>
 </head>
 <body>
-  <h1>🎄 Advent of Code (versão caseira)</h1>
+  <header>🎄 Advent of Code</header>
 
-  <div class="grid" id="calendar"></div>
 
-  <div id="solver" style="display:none; margin:20px;">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>DIA</th>
+          <th>⭐ Parte 1</th>
+          <th>⭐ Parte 2</th>
+        </tr>
+      </thead>
+      <tbody id="calendarBody"></tbody>
+    </table>
+  </div>
+
+
+  <div class="solver" id="solver">
     <h2 id="solverTitle"></h2>
-    <textarea id="input"></textarea>
-    <br>
-    <button onclick="salvarInput()">Salvar Entrada Teste</button>
-    <button onclick="salvarInput()">Salvar Entrada FULL</button>
+    <div class="star-dates" id="starDates"></div>
+    <textarea id="input" placeholder="Cole sua entrada aqui"></textarea><br>
+    <button onclick="salvarInput('teste')">Salvar Entrada Teste</button>
+    <button onclick="salvarInput('full')">Salvar Entrada FULL</button>
     <button onclick="resolver()">Resolver</button>
     <pre id="output"></pre>
   </div>
 
-  <!-- Seus scripts de dias -->
-  <script src="src/day1.js"></script>
-
   <script>
     const totalDias = 25;
-
-    // Progresso salvo no navegador
     let progresso = JSON.parse(localStorage.getItem("aocProgresso") || "{}");
-
-    // Monta o calendário
-    const grid = document.getElementById("calendar");
-    for (let i = 1; i <= totalDias; i++) {
-      const div = document.createElement("div");
-      div.className = "day";
-      div.innerHTML = `Dia ${i}<div class="stars" id="stars-${i}">${mostrarEstrelas(i)}</div>`;
-      div.onclick = () => abrirDia(i);
-      grid.appendChild(div);
-    }
-
-    // Mostra estrelas do progresso
-    function mostrarEstrelas(dia) {
-      if (!progresso[dia] || !progresso[dia].estrelas) return "";
-      return "⭐".repeat(progresso[dia].estrelas);
-    }
-
     let diaAtual = null;
+
+    const tbody = document.getElementById("calendarBody");
+    for (let d = 1; d <= totalDias; d++) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>Dia ${d}</td>
+        <td>${renderStar(d, 1)}</td>
+        <td>${renderStar(d, 2)}</td>
+      `;
+      tr.onclick = () => abrirDia(d);
+      tbody.appendChild(tr);
+    }
+
+    function renderStar(dia, parte) {
+      const p = progresso[dia] || {};
+      const has = (p.estrelas || 0) >= parte;
+      const date = parte === 1 ? p.star1Date : p.star2Date;
+      const label = has && date ? ` (${formatDate(date)})` : "";
+      return `<span class="star ${has ? "" : "missing"}">${has ? "⭐" : "☆"}</span>${label}`;
+    }
+
+    function refreshRow(dia) {
+      const row = tbody.children[dia - 1];
+      row.children[1].innerHTML = renderStar(dia, 1);
+      row.children[2].innerHTML = renderStar(dia, 2);
+    }
 
     function abrirDia(dia) {
       diaAtual = dia;
       document.getElementById("solver").style.display = "block";
-      document.getElementById("solverTitle").textContent = "Dia " + dia;
-
-      // Recupera input salvo
-      document.getElementById("input").value = progresso[dia]?.input || "";
+      document.getElementById("solverTitle").textContent = `Dia ${dia}`;
+      const p = progresso[dia] || {};
+      document.getElementById("input").value = p.inputFull || p.inputTeste || "";
       document.getElementById("output").textContent = "";
+      const s1 = p.star1Date ? `⭐ Parte 1: ${formatDate(p.star1Date)}` : "⭐ Parte 1: —";
+      const s2 = p.star2Date ? `⭐ Parte 2: ${formatDate(p.star2Date)}` : "⭐ Parte 2: —";
+      document.getElementById("starDates").textContent = `${s1} | ${s2}`;
     }
 
-    function salvarInput() {
+    function salvarInput(tipo) {
       if (!diaAtual) return;
       if (!progresso[diaAtual]) progresso[diaAtual] = {};
-      progresso[diaAtual].input = document.getElementById("input").value;
-      localStorage.setItem("aocProgresso", JSON.stringify(progresso));
-      alert("Entrada salva!");
+      const val = document.getElementById("input").value;
+      if (tipo === "teste") progresso[diaAtual].inputTeste = val;
+      if (tipo === "full") progresso[diaAtual].inputFull = val;
+      persist();
+      alert(`Entrada ${tipo} salva!`);
     }
 
     function resolver() {
       if (!diaAtual) return;
       const input = document.getElementById("input").value.trim();
-      let resultado = "";
-
+      let resultado;
       try {
-        switch (diaAtual) {
-          case 1: resultado = day1(input); break;
-          case 2: resultado = day2(input); break;
-          default: resultado = "Dia não implementado ainda.";
-        }
+        ensureDayScriptLoaded(diaAtual, () => {
+          const fn = window[`day${diaAtual}`];
+          if (typeof fn !== "function") throw new Error("Dia não implementado.");
+          resultado = fn(input);
+        });
       } catch (e) {
-        resultado = "Erro ao resolver: " + e.message;
+        resultado = "Erro: " + e.message;
       }
+      document.getElementById("output").textContent = typeof resultado === "string" ? resultado : JSON.stringify(resultado, null, 2);
 
-      document.getElementById("output").textContent = resultado;
-
-      // Marca progresso com estrelas (exemplo: 2 partes resolvidas)
       if (!progresso[diaAtual]) progresso[diaAtual] = {};
-      progresso[diaAtual].estrelas = 2; // você pode ajustar conforme lógica
-      localStorage.setItem("aocProgresso", JSON.stringify(progresso));
-      document.getElementById("stars-" + diaAtual).textContent = mostrarEstrelas(diaAtual);
+      const nowIso = new Date().toISOString();
+      const gotP1 = /parte\s*1/i.test(String(resultado));
+      const gotP2 = /parte\s*2/i.test(String(resultado));
+      if (gotP1 && (!progresso[diaAtual].estrelas || progresso[diaAtual].estrelas < 1)) {
+        progresso[diaAtual].estrelas = Math.max(1, progresso[diaAtual].estrelas || 0);
+        progresso[diaAtual].star1Date = nowIso;
+      }
+      if (gotP2) {
+        progresso[diaAtual].estrelas = 2;
+        progresso[diaAtual].star2Date = nowIso;
+      }
+      persist();
+      refreshRow(diaAtual);
+      abrirDia(diaAtual);
+    }
+
+    function persist() { localStorage.setItem("aocProgresso", JSON.stringify(progresso)); }
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return `${d.getDate().toString().padStart(2,"0")}/${(d.getMonth()+1).toString().padStart(2,"0")}/${d.getFullYear()} ${d.getHours()}:${d.getMinutes().toString().padStart(2,"0")}`;
+    }
+    function ensureDayScriptLoaded(dia, cb) {
+      if (typeof window[`day${dia}`] === "function") return cb();
+      const script = document.createElement("script");
+      script.src = `src/day${dia}.js`;
+      script.onload = cb;
+      script.onerror = () => { throw new Error(`Não foi possível carregar src/day${dia}.js`); };
+      document.body.appendChild(script);
     }
   </script>
 </body>
-</html>
