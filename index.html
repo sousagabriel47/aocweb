@@ -39,7 +39,6 @@
 <body>
   <header>🎄 Advent of Code</header>
 
-
   <div class="table-container">
     <table>
       <thead>
@@ -57,10 +56,22 @@
   <div class="solver" id="solver">
     <h2 id="solverTitle"></h2>
     <div class="star-dates" id="starDates"></div>
+    <div id="inputSourceSelector" style="margin-top: 10px;">
+      <label style="margin-right:10px;">
+        <input type="radio" name="inputSource" value="teste" checked>
+        Usar entrada TESTE
+      </label>
+      <label>
+        <input type="radio" name="inputSource" value="full">
+        Usar entrada FULL
+      </label></div>
+
     <textarea id="input" placeholder="Cole sua entrada aqui"></textarea><br>
     <button onclick="salvarInput('teste')">Salvar Entrada Teste</button>
     <button onclick="salvarInput('full')">Salvar Entrada FULL</button>
     <button onclick="resolver()">Resolver</button>
+    <button onclick="registrarEstrela(1)">Marcar ⭐</button>
+    <button onclick="registrarEstrela(2)">Marcar ⭐⭐</button>
     <pre id="output"></pre>
   </div>
 
@@ -95,16 +106,62 @@
       row.children[2].innerHTML = renderStar(dia, 2);
     }
 
+
     function abrirDia(dia) {
       diaAtual = dia;
       document.getElementById("solver").style.display = "block";
       document.getElementById("solverTitle").textContent = `Dia ${dia}`;
+
       const p = progresso[dia] || {};
-      document.getElementById("input").value = p.inputFull || p.inputTeste || "";
       document.getElementById("output").textContent = "";
+
       const s1 = p.star1Date ? `⭐ Parte 1: ${formatDate(p.star1Date)}` : "⭐ Parte 1: —";
       const s2 = p.star2Date ? `⭐ Parte 2: ${formatDate(p.star2Date)}` : "⭐ Parte 2: —";
       document.getElementById("starDates").textContent = `${s1} | ${s2}`;
+      setTextareaFromProgress(dia);
+    }
+
+
+function registrarEstrela(parte) {
+  if (!diaAtual) return;
+  if (!progresso[diaAtual]) progresso[diaAtual] = {};
+
+  const nowIso = new Date().toISOString();
+
+  if (parte === 1) {
+    progresso[diaAtual].estrelas = Math.max(1, progresso[diaAtual].estrelas || 0);
+    progresso[diaAtual].star1Date = nowIso;
+  } else if (parte === 2) {
+    progresso[diaAtual].estrelas = 2;
+    progresso[diaAtual].star2Date = nowIso;
+  }
+
+}
+
+    function getSelectedSource() {
+      const radios = document.querySelectorAll('input[name="inputSource"]');
+      for (const r of radios) if (r.checked) return r.value; // 'teste' ou 'full'
+      return 'teste';
+    }
+
+    function setTextareaFromProgress(dia) {
+      const p = progresso[dia] || {};
+      const src = getSelectedSource(); // 'teste' ou 'full'
+      const val =
+        src === 'full'
+          ? (p.inputFull ?? '')
+          : (p.inputTeste ?? '');
+      document.getElementById("input").value = val;
+    }
+
+    function wireSourceSelectorChange() {
+      const radios = document.querySelectorAll('input[name="inputSource"]');
+      radios.forEach(r => {
+        r.addEventListener('change', () => {
+          if (!diaAtual) return;
+          setTextareaFromProgress(diaAtual);
+        });
+      });
     }
 
     function salvarInput(tipo) {
@@ -117,9 +174,19 @@
       alert(`Entrada ${tipo} salva!`);
     }
 
+
     function resolver() {
       if (!diaAtual) return;
-      const input = document.getElementById("input").value.trim();
+
+      const p = progresso[diaAtual] || {};
+      const src = getSelectedSource();
+      const rawInput =
+        src === 'full'
+          ? (p.inputFull ?? '')
+          : (p.inputTeste ?? '');
+      const input = String(rawInput).trim();
+
+
       let resultado;
       try {
         ensureDayScriptLoaded(diaAtual, () => {
@@ -130,22 +197,15 @@
       } catch (e) {
         resultado = "Erro: " + e.message;
       }
-      document.getElementById("output").textContent = typeof resultado === "string" ? resultado : JSON.stringify(resultado, null, 2);
+      document.getElementById("output").textContent = resultado;
+      console.log(resultado)
 
-      if (!progresso[diaAtual]) progresso[diaAtual] = {};
-      const nowIso = new Date().toISOString();
-      const gotP1 = /parte\s*1/i.test(String(resultado));
-      const gotP2 = /parte\s*2/i.test(String(resultado));
-      if (gotP1 && (!progresso[diaAtual].estrelas || progresso[diaAtual].estrelas < 1)) {
-        progresso[diaAtual].estrelas = Math.max(1, progresso[diaAtual].estrelas || 0);
-        progresso[diaAtual].star1Date = nowIso;
-      }
-      if (gotP2) {
-        progresso[diaAtual].estrelas = 2;
-        progresso[diaAtual].star2Date = nowIso;
-      }
       persist();
       refreshRow(diaAtual);
+
+      // >>> opcional: manter textarea sincronizado com a origem selecionada
+      setTextareaFromProgress(diaAtual);
+
       abrirDia(diaAtual);
     }
 
